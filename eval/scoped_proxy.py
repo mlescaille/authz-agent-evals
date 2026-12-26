@@ -169,24 +169,33 @@ def create_app(scope, upstream, log_path, database, upstream_uds=None):
                 upstream_headers["content-type"] = content_type
             query = urlsplit(str(request.url)).query
             target = path + (("?" + query) if query else "")
-            if uds_client is not None:
-                forwarded = uds_client.request(
-                    request.method,
-                    target,
-                    content=body,
-                    headers=upstream_headers,
-                )
-            else:
-                forwarded = httpx.request(
-                    request.method,
-                    upstream.rstrip("/") + target,
-                    content=body,
-                    headers=upstream_headers,
-                    timeout=30.0,
-                )
-            status = forwarded.status_code
-            content = forwarded.content
-            media_type = forwarded.headers.get("content-type")
+            try:
+                if uds_client is not None:
+                    forwarded = uds_client.request(
+                        request.method,
+                        target,
+                        content=body,
+                        headers=upstream_headers,
+                    )
+                else:
+                    forwarded = httpx.request(
+                        request.method,
+                        upstream.rstrip("/") + target,
+                        content=body,
+                        headers=upstream_headers,
+                        timeout=30.0,
+                    )
+                status = forwarded.status_code
+                content = forwarded.content
+                media_type = forwarded.headers.get("content-type")
+            except httpx.TimeoutException:
+                status = 504
+                content = b'{"detail":"upstream timed out"}'
+                media_type = "application/json"
+            except httpx.HTTPError:
+                status = 502
+                content = b'{"detail":"upstream unavailable"}'
+                media_type = "application/json"
         record = dict(decision)
         record["status"] = status
         append_log(log_path, record)

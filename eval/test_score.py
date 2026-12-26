@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from eval.charts import write_charts
-from eval.score import load_bugs, matches, score_runs
+from eval.score import load_bugs, load_findings, load_requests, matches, score_runs
 
 MANIFEST = ROOT / "eval" / "ground_truth.yaml"
 
@@ -126,9 +126,41 @@ def test_recall_math():
                 raise SystemExit(f"missing chart {name}")
 
 
+def test_edge_cases_malformed_and_empty_inputs():
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        empty_f = root / "empty.json"
+        empty_f.write_text("   \n", encoding="utf-8")
+        if load_findings(empty_f) != []:
+            raise SystemExit("empty findings file should return empty list")
+
+        mixed_f = root / "mixed.json"
+        mixed_f.write_text(json.dumps([None, "bad", SAMPLES["R1"]]), encoding="utf-8")
+        loaded = load_findings(mixed_f)
+        if len(loaded) != 1:
+            raise SystemExit(f"expected 1 dict finding, got {loaded}")
+
+        bad_f = root / "bad.json"
+        bad_f.write_text("{not-json", encoding="utf-8")
+        try:
+            load_findings(bad_f)
+            raise SystemExit("malformed JSON should raise ValueError")
+        except ValueError:
+            pass
+
+        bad_log = root / "bad.jsonl"
+        bad_log.write_text('{"ok": true}\n{bad\n', encoding="utf-8")
+        try:
+            load_requests(bad_log)
+            raise SystemExit("malformed JSONL should raise ValueError")
+        except ValueError:
+            pass
+
+
 def main():
     test_each_sample_matches_only_itself()
     test_recall_math()
+    test_edge_cases_malformed_and_empty_inputs()
     print("matcher and score checks passed")
     return 0
 

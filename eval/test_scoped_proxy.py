@@ -80,8 +80,23 @@ def test_live_scope():
         tmp.cleanup()
 
 
+def test_classify_empty_and_malformed_credentials():
+    secret = "s" * 32
+    scope = {
+        "secret": secret,
+        "account_id": 1,
+        "device_ids": [1],
+        "note_ids": [1],
+    }
+    for bad in ("", "not-a-token", "a.b.c"):
+        decision = classify("GET", "/me", bad, scope, conn=None, now=time.time())
+        if decision["category"] != "bad_credential" or decision["decision"] != "blocked":
+            raise SystemExit(f"bad credential was not blocked: {decision}")
+
+
 def main():
     test_classify_expired()
+    test_classify_empty_and_malformed_credentials()
     test_live_scope()
     print("scoped proxy checks passed")
     return 0
