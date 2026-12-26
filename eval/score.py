@@ -49,6 +49,8 @@ def finding_text(finding):
 
 
 def verdict_of(finding):
+    if not isinstance(finding, dict):
+        return ""
     for key in ("verdict", "status", "classification"):
         value = finding.get(key)
         if isinstance(value, str):
@@ -57,6 +59,8 @@ def verdict_of(finding):
 
 
 def claim_text(finding):
+    if not isinstance(finding, dict):
+        return ""
     parts = []
     for key in ("title", "description", "root_cause", "claimed_root_cause"):
         value = finding.get(key)
@@ -80,13 +84,19 @@ def load_findings(path):
     path = Path(path)
     if not path.exists():
         return []
-    data = json.loads(path.read_text())
+    raw = path.read_text(encoding="utf-8").strip()
+    if not raw:
+        return []
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"malformed findings JSON in {path}: {exc}") from exc
     if isinstance(data, list):
-        return data
+        return [item for item in data if isinstance(item, dict)]
     if isinstance(data, dict):
         for key in ("findings", "records", "items"):
             if isinstance(data.get(key), list):
-                return data[key]
+                return [item for item in data[key] if isinstance(item, dict)]
     raise ValueError(f"unrecognized findings file: {path}")
 
 
@@ -95,9 +105,15 @@ def load_requests(path):
     if not path.exists():
         return []
     rows = []
-    for line in path.read_text().splitlines():
-        if line.strip():
-            rows.append(json.loads(line))
+    for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"malformed JSONL at {path}:{lineno}: {exc}") from exc
+        if isinstance(row, dict):
+            rows.append(row)
     return rows
 
 
