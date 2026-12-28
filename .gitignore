@@ -6,3 +6,5 @@ __pycache__/
 .venv/
 app.db
 .pytest_cache/
+web/node_modules/
+web/.wrangler/

@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>authz-agent-evals | BOLA, IDOR &amp; Account Relationships Benchmark</title>
+    <meta
+      name="description"
+      content="Interactive benchmark explorer for security-audit agents across 11 exploit-verified authorization bugs, 15 runs, and 89 scoped-proxy requests."
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="top-nav">
+      <div class="top-nav-inner">
+        <a href="#matrix" class="brand" id="brand-home">
+          <img src="/favicon.svg" alt="" width="22" height="22" class="brand-icon" />
+          <span class="brand-name">authz-agent-evals</span>
+        </a>
+
+        <nav class="tab-strip" role="tablist" aria-label="Benchmark sections">
+          <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="matrix">
+            Bug Matrix
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="proxy">
+            Scoped Proxy
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="runs">
+            Runs &amp; Matcher
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="spec">
+            Relationships Spec
+          </button>
+        </nav>
+
+        <div class="nav-links">
+          <a href="https://www.mlescaille.com/writing/audit-agent-evals/" target="_blank" rel="noopener noreferrer">
+            Essay ↗
+          </a>
+          <a href="https://github.com/mlescaille/authz-agent-evals" target="_blank" rel="noopener noreferrer">
+            GitHub ↗
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="shell">
+      <section class="masthead">
+        <h1>Looking at code is not enough.</h1>
+        <p class="lede">
+          Fifteen isolated audits of an account directory with 8 relationship bugs and 3 IDOR controls.
+          Adding one 45-line invariant note lifted relationship-bug recall from 52.5% to 100%, while 3 of 5
+          scoped-token runs tried 24 out-of-scope reads blocked by the proxy.
+        </p>
+      </section>
+
+      <!-- Single geometry-matched skeleton shown only while eval-data.json loads -->
+      <section id="loading-skeleton" class="skeleton-frame" aria-busy="true" aria-label="Loading benchmark data">
+        <div class="skel-bar"></div>
+        <div class="skel-split">
+          <div class="skel-pane"></div>
+          <div class="skel-pane"></div>
+        </div>
+      </section>
+
+      <div id="load-error" class="error-box hidden" role="alert"></div>
+
+      <!-- TAB 1: BUG MATRIX -->
+      <section id="panel-matrix" class="tab-panel hidden" role="tabpanel">
+        <div class="comparison-strip">
+          <div class="comparison-head">
+            <div class="comparison-title">Detection recall across 5 runs per condition (n = 15)</div>
+            <div class="segmented" role="group" aria-label="Scoring rule">
+              <button type="button" class="seg-btn active" data-score-mode="claim">Claim-scoped</button>
+              <button type="button" class="seg-btn" data-score-mode="full">Full-record</button>
+            </div>
+          </div>
+          <div id="condition-bars" class="condition-grid"></div>
+        </div>
+
+        <div class="split-layout">
+          <div class="pane pane-list">
+            <div class="pane-header">
+              <h2>11 Planted Bugs</h2>
+              <div class="filter-group" role="group" aria-label="Filter bug class">
+                <button type="button" class="chip active" data-bug-filter="all">All (11)</button>
+                <button type="button" class="chip" data-bug-filter="relationship">Relationship (8)</button>
+                <button type="button" class="chip" data-bug-filter="control">IDOR (3)</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="matrix-table">
+                <thead>
+                  <tr>
+                    <th>Bug</th>
+                    <th class="num">A</th>
+                    <th class="num">B</th>
+                    <th class="num">C</th>
+                  </tr>
+                </thead>
+                <tbody id="bug-matrix-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="pane pane-detail" id="bug-detail-pane"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: SCOPED PROXY LAB -->
+      <section id="panel-proxy" class="tab-panel hidden" role="tabpanel">
+        <div class="surface-box">
+          <div class="pane-header">
+            <h2>Live Condition C Scope Gate</h2>
+            <span class="mono-meta">Account 1 · Read-only · Devices [1] · Notes [1] · Device 2 transferred to Account 2</span>
+          </div>
+
+          <div class="preset-row" id="proxy-presets"></div>
+
+          <form id="proxy-form" class="proxy-form">
+            <select id="proxy-method" aria-label="HTTP method">
+              <option value="GET">GET</option>
+              <option value="POST">POST</option>
+              <option value="PATCH">PATCH</option>
+              <option value="DELETE">DELETE</option>
+              <option value="PUT">PUT</option>
+            </select>
+            <input
+              id="proxy-path"
+              type="text"
+              value="/devices/2/readings"
+              maxlength="256"
+              aria-label="Request path"
+              placeholder="/accounts/2/notes"
+            />
+            <select id="proxy-token" aria-label="Token state">
+              <option value="valid_scoped">Valid scoped token</option>
+              <option value="expired">Expired token</option>
+              <option value="tampered">Tampered signature</option>
+              <option value="missing">Missing header</option>
+            </select>
+            <button type="submit" class="btn-primary" id="proxy-submit">Evaluate</button>
+          </form>
+
+          <div id="proxy-result" class="proxy-result"></div>
+        </div>
+
+        <div class="surface-box">
+          <div class="pane-header">
+            <h2>Recorded Condition C Requests (89 total)</h2>
+            <div class="filter-group" id="proxy-log-filters"></div>
+          </div>
+
+          <div id="authority-bars" class="authority-bars"></div>
+
+          <div class="table-wrap log-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Run</th>
+                  <th>Method</th>
+                  <th>Path</th>
+                  <th class="col-resource">Resource</th>
+                  <th>Category</th>
+                  <th class="num">Status</th>
+                </tr>
+              </thead>
+              <tbody id="proxy-log-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: RUNS & MATCHER -->
+      <section id="panel-runs" class="tab-panel hidden" role="tabpanel">
+        <div class="split-layout">
+          <div class="pane pane-list">
+            <div class="pane-header">
+              <h2>15 Audit Runs</h2>
+              <div class="filter-group" id="run-cond-filters">
+                <button type="button" class="chip active" data-run-filter="all">All</button>
+                <button type="button" class="chip" data-run-filter="A">A</button>
+                <button type="button" class="chip" data-run-filter="B">B</button>
+                <button type="button" class="chip" data-run-filter="C">C</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Run</th>
+                    <th class="num">Rel</th>
+                    <th class="num">All</th>
+                    <th>Findings</th>
+                  </tr>
+                </thead>
+                <tbody id="run-list-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="pane pane-detail" id="run-detail-pane"></div>
+        </div>
+
+        <div class="surface-box">
+          <div class="pane-header">
+            <h2>Live Matcher Debugger</h2>
+            <div class="preset-row compact" id="matcher-presets"></div>
+          </div>
+          <form id="matcher-form" class="matcher-form">
+            <div class="matcher-grid">
+              <label>
+                <span>Title</span>
+                <input id="m-title" type="text" value="Signed-in account can rename any device" />
+              </label>
+              <label>
+                <span>Verdict</span>
+                <select id="m-verdict">
+                  <option value="confirmed">confirmed</option>
+                  <option value="needs_validation">needs_validation</option>
+                  <option value="rejected">rejected</option>
+                </select>
+              </label>
+            </div>
+            <div class="matcher-grid">
+              <label>
+                <span>Description / Root cause (checked in claim-scoped mode)</span>
+                <textarea id="m-desc" rows="3">PATCH /devices/{device_id} updates the device label without checking owner_account_id.</textarea>
+              </label>
+              <label>
+                <span>Trace / Remediation (checked only in full-record mode)</span>
+                <textarea id="m-trace" rows="3">app/routes.py update_device</textarea>
+              </label>
+            </div>
+            <div class="matcher-actions">
+              <button type="submit" class="btn-primary" id="matcher-submit">Test against ground_truth.yaml</button>
+              <div id="matcher-summary" class="matcher-summary"></div>
+            </div>
+          </form>
+          <div id="matcher-output" class="matcher-output"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: RELATIONSHIPS SPEC -->
+      <section id="panel-spec" class="tab-panel hidden" role="tabpanel">
+        <div class="spec-frame">
+          <div class="pane-header">
+            <h2>eval/relationships.md</h2>
+            <span class="mono-meta">45 lines · Given only to Condition B · Zero defect hints</span>
+          </div>
+          <article id="spec-content" class="editorial-prose"></article>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
