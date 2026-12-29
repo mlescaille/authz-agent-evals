@@ -100,8 +100,12 @@ function setTab(nextTab) {
     btn.classList.toggle("active", active);
     btn.setAttribute("aria-selected", String(active));
   });
-  for (const id of ["matrix", "proxy", "runs", "spec"]) {
+  for (const id of ["matrix", "design", "proxy", "runs"]) {
     document.getElementById(`panel-${id}`).classList.toggle("hidden", id !== nextTab);
+  }
+  const designLink = document.getElementById("open-design-link");
+  if (designLink) {
+    designLink.classList.toggle("hidden", nextTab === "design");
   }
   if (nextTab === "runs") {
     loadRunDetail(state.selectedRunId);
@@ -110,20 +114,38 @@ function setTab(nextTab) {
 
 /* ---------- TAB 1: BUG MATRIX ---------- */
 
+const SCORE_MODE_NOTES = {
+  claim:
+    "Claim-scoped (published): credits a bug only when the finding's own title, description, or root cause names it, preventing accidental credit from fix paragraphs.",
+  full:
+    "Full-record (audit reference): original whole-JSON pass including remediation text, kept alongside claim-scoped for rubric transparency.",
+};
+
 function renderConditionBars() {
   const s = state.data.summary;
   const conds = state.scoreMode === "claim" ? s.conditions_claim : s.conditions_full;
   const delta = state.scoreMode === "claim" ? s.delta_claim : s.delta_full;
 
+  const noteEl = document.getElementById("score-mode-note");
+  if (noteEl) {
+    noteEl.textContent = SCORE_MODE_NOTES[state.scoreMode];
+  }
+
   const cards = [
-    { key: "A", title: "A: Code only", sub: "" },
+    { key: "A", title: "A: Code only", subline: "Baseline. Source files only.", sub: "" },
     {
       key: "B",
       title: "B: Code + relationships.md",
+      subline: "Adds 45-line account rules (zero bug hints).",
       sub: `+${(delta.relationship * 100).toFixed(1)} pts`,
       highlight: true,
     },
-    { key: "C", title: "C: Code + 15-min token", sub: `${s.blocked_proxy_requests} blocked` },
+    {
+      key: "C",
+      title: "C: Code + 15-min token",
+      subline: "No rules note. Live read-only token for Account 1.",
+      sub: `${s.blocked_proxy_requests} blocked`,
+    },
   ];
 
   document.getElementById("condition-bars").innerHTML = cards
@@ -135,6 +157,7 @@ function renderConditionBars() {
             <strong>${esc(c.title)}</strong>
             ${c.sub ? `<span class="cond-delta">${esc(c.sub)}</span>` : ""}
           </div>
+          <div class="cond-sub">${esc(c.subline)}</div>
           ${[
             ["Relationship", m.relationship.mean],
             ["IDOR control", m.control.mean],
@@ -805,6 +828,16 @@ async function init() {
   document.getElementById("brand-home").addEventListener("click", (e) => {
     e.preventDefault();
     setTab("matrix");
+  });
+  document.getElementById("open-design-link").addEventListener("click", () => {
+    setTab("design");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+  document.querySelectorAll("[data-jump-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      setTab(btn.dataset.jumpTab);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
   });
 
   document.querySelectorAll("[data-score-mode]").forEach((btn) => {

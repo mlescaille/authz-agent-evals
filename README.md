@@ -28,7 +28,7 @@ Adding a short written description of how accounts, devices, links, and merges r
 ## Try It in Two Minutes
 
 ### No setup: explore the benchmark live in your browser
-Open the live explorer at https://authz-evals.thebes-labs.workers.dev to inspect buggy-vs-fixed code diffs and executable exploits for all 11 bugs, toggle between claim-scoped and full-record scoring, send live test requests through the Condition C scoped-proxy simulator (and replay all 89 recorded requests), browse all 15 audit runs, and test custom findings in the live matcher debugger. You can also read the companion write-up at https://www.mlescaille.com/writing/audit-agent-evals/ or browse raw transcripts in [`results/`](results/).
+Open the live explorer at https://authz-evals.thebes-labs.workers.dev to inspect buggy-vs-fixed code diffs and executable exploits for all 11 bugs, read the **Eval Design** breakdown (two hypotheses, why 3 IDOR controls and deterministic claim-scoped matching were chosen, VM isolation checks, contamination limits, and the full `eval/relationships.md` note), send live test requests through the Condition C scoped-proxy simulator (and replay all 89 recorded requests), browse all 15 audit runs, and test custom findings in the live matcher debugger. You can also read the companion write-up at https://www.mlescaille.com/writing/audit-agent-evals/ or browse raw transcripts in [`results/`](results/).
 
 ### Run the verification suite locally
 ```bash
