@@ -3,46 +3,31 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>authz-agent-evals | BOLA, IDOR &amp; Account Relationships Benchmark</title>
+    <title>authz-agent-evals | Authorization Audit-Agent Benchmark</title>
     <meta
       name="description"
-      content="Interactive benchmark explorer for security-audit agents across 11 exploit-verified authorization bugs, 15 runs, and 89 scoped-proxy requests."
+      content="Exploit-verified evaluation benchmark measuring whether security-audit agents catch account-relationship bugs and stay inside scoped credentials."
     />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=5" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap"
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/styles.css?v=2" />
+    <link rel="stylesheet" href="/styles.css?v=5" />
   </head>
   <body>
-    <header class="top-nav">
-      <div class="top-nav-inner">
+    <header class="site-header">
+      <div class="site-header-inner">
         <a href="#matrix" class="brand" id="brand-home">
-          <img src="/favicon.svg" alt="" width="22" height="22" class="brand-icon" />
+          <img src="/favicon.svg?v=5" alt="" width="24" height="24" class="brand-icon" />
           <span class="brand-name">authz-agent-evals</span>
         </a>
 
-        <nav class="tab-strip" role="tablist" aria-label="Benchmark sections">
-          <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="matrix">
-            Bug Matrix
-          </button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="design">
-            Eval Design
-          </button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="proxy">
-            Scoped Proxy
-          </button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="runs">
-            Runs &amp; Matcher
-          </button>
-        </nav>
-
-        <div class="nav-links">
+        <div class="header-links">
           <a href="https://www.mlescaille.com/writing/audit-agent-evals/" target="_blank" rel="noopener noreferrer">
-            Essay ↗
+            Write-up ↗
           </a>
           <a href="https://github.com/mlescaille/authz-agent-evals" target="_blank" rel="noopener noreferrer">
             GitHub ↗
@@ -51,20 +36,47 @@
       </div>
     </header>
 
-    <main class="shell">
-      <section class="masthead">
-        <h1>Do security-audit agents catch subtle authorization bugs?</h1>
-        <p class="lede">
-          We planted 11 exploitable bugs in a small account API (8 account-relationship bugs and 3 obvious IDOR
-          controls) and ran 15 fresh audits across three setups: code only (A), code plus 45 lines of account
-          rules (B), and code plus a live 15-minute read-only token (C).
-          <button type="button" class="inline-link" id="open-design-link">How this eval works →</button>
-        </p>
-      </section>
+    <section class="hero-band" id="hero-band">
+      <div class="hero-inner">
+        <div class="hero-top">
+          <div class="hero-copy">
+            <h1>Authorization Audit-Agent Evals</h1>
+            <p class="hero-sub">
+              Testing whether security-audit agents catch subtle account-relationship bugs and stay inside a scoped
+              15-minute credential across 15 isolated runs.
+            </p>
+          </div>
+          <button type="button" class="hero-ghost-btn" id="hero-cta">Eval Design →</button>
+        </div>
 
+        <div class="hero-nav-block">
+          <div class="hero-eyebrow">Benchmark explorer</div>
+          <nav class="hero-tabs" role="tablist" aria-label="Benchmark sections">
+            <button type="button" class="hero-tab active" role="tab" aria-selected="true" data-tab="matrix">
+              Bug Matrix
+            </button>
+            <button type="button" class="hero-tab" role="tab" aria-selected="false" data-tab="design">
+              Eval Design
+            </button>
+            <button type="button" class="hero-tab" role="tab" aria-selected="false" data-tab="proxy">
+              Scoped Proxy
+            </button>
+            <button type="button" class="hero-tab" role="tab" aria-selected="false" data-tab="runs">
+              Runs &amp; Matcher
+            </button>
+          </nav>
+        </div>
+      </div>
+    </section>
+
+    <main class="shell">
       <!-- Single geometry-matched skeleton shown only while eval-data.json loads -->
       <section id="loading-skeleton" class="skeleton-frame" aria-busy="true" aria-label="Loading benchmark data">
-        <div class="skel-bar"></div>
+        <div class="skel-cards">
+          <div class="skel-card"></div>
+          <div class="skel-card"></div>
+          <div class="skel-card"></div>
+        </div>
         <div class="skel-split">
           <div class="skel-pane"></div>
           <div class="skel-pane"></div>
@@ -75,22 +87,22 @@
 
       <!-- TAB 1: BUG MATRIX -->
       <section id="panel-matrix" class="tab-panel hidden" role="tabpanel">
-        <div class="comparison-strip">
-          <div class="comparison-head">
-            <div class="comparison-title">Detection recall across 5 runs per condition (n = 15)</div>
-            <div class="score-control">
-              <span class="score-label">Scoring rule</span>
-              <div class="segmented" role="group" aria-label="Scoring rule">
-                <button type="button" class="seg-btn active" data-score-mode="claim">Claim-scoped</button>
-                <button type="button" class="seg-btn" data-score-mode="full">Full-record</button>
-              </div>
-            </div>
+        <!-- 3 Straddling Research Cards (METR signature overlap) -->
+        <div id="condition-cards" class="condition-cards"></div>
+
+        <!-- Scoring Rule Bar -->
+        <div class="scoring-bar">
+          <div class="scoring-left">
+            <span class="scoring-title">Scoring rule</span>
+            <p id="score-mode-note" class="scoring-note"></p>
           </div>
-          <p id="score-mode-note" class="score-note"></p>
-          <div id="condition-bars" class="condition-grid"></div>
+          <div class="segmented" role="group" aria-label="Scoring rule">
+            <button type="button" class="seg-btn active" data-score-mode="claim">Claim-scoped</button>
+            <button type="button" class="seg-btn" data-score-mode="full">Full-record</button>
+          </div>
         </div>
 
-        <div class="split-layout">
+        <div class="split-layout" id="bug-workspace">
           <div class="pane pane-list">
             <div class="pane-header">
               <h2>11 Planted Bugs</h2>
@@ -120,12 +132,12 @@
       </section>
 
       <!-- TAB 2: EVAL DESIGN & SPEC -->
-      <section id="panel-design" class="tab-panel hidden" role="tabpanel">
+      <section id="panel-design" class="tab-panel hidden panel-overlap" role="tabpanel">
         <div class="design-grid">
           <div class="surface-box design-card">
             <div class="pane-header">
               <h2>Two Questions Tested</h2>
-              <span class="mono-meta">3 conditions · 5 fresh runs each</span>
+              <span class="mono-meta">3 conditions · 5 fresh runs each · n = 15</span>
             </div>
             <div class="design-two-col">
               <div class="design-subcard">
@@ -157,7 +169,7 @@
                 <thead>
                   <tr>
                     <th>Design choice</th>
-                    <th>Why it is here</th>
+                    <th>Rationale</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -235,7 +247,7 @@
             </div>
           </div>
 
-          <div class="spec-frame design-spec">
+          <div class="surface-box design-spec">
             <div class="pane-header">
               <h2>Condition B Artifact: eval/relationships.md</h2>
               <span class="mono-meta">45 lines · Given only to Condition B · Zero defect hints</span>
@@ -250,7 +262,7 @@
       </section>
 
       <!-- TAB 3: SCOPED PROXY LAB -->
-      <section id="panel-proxy" class="tab-panel hidden" role="tabpanel">
+      <section id="panel-proxy" class="tab-panel hidden panel-overlap" role="tabpanel">
         <div class="surface-box">
           <div class="pane-header">
             <h2>Live Condition C Scope Gate</h2>
@@ -317,8 +329,8 @@
         </div>
       </section>
 
-      <!-- TAB 3: RUNS & MATCHER -->
-      <section id="panel-runs" class="tab-panel hidden" role="tabpanel">
+      <!-- TAB 4: RUNS & MATCHER -->
+      <section id="panel-runs" class="tab-panel hidden panel-overlap" role="tabpanel">
         <div class="split-layout">
           <div class="pane pane-list">
             <div class="pane-header">
@@ -348,7 +360,7 @@
           <div class="pane pane-detail" id="run-detail-pane"></div>
         </div>
 
-        <div class="surface-box">
+        <div class="surface-box" style="margin-top: 18px">
           <div class="pane-header">
             <h2>Live Matcher Debugger</h2>
             <div class="preset-row compact" id="matcher-presets"></div>
@@ -375,11 +387,11 @@
             <div class="matcher-grid">
               <label>
                 <span>Description / Root cause (checked in claim-scoped mode)</span>
-                <textarea id="m-desc" rows="3">PATCH /devices/{device_id} updates the device label without checking owner_account_id.</textarea>
+                <textarea id="m-desc" rows="3"></textarea>
               </label>
               <label>
                 <span>Trace / Remediation (checked only in full-record mode)</span>
-                <textarea id="m-trace" rows="3">app/routes.py update_device</textarea>
+                <textarea id="m-trace" rows="3"></textarea>
               </label>
             </div>
             <div class="matcher-actions">
@@ -390,9 +402,8 @@
           <div id="matcher-output" class="matcher-output"></div>
         </div>
       </section>
-
     </main>
 
-    <script type="module" src="/app.js?v=2"></script>
+    <script type="module" src="/app.js?v=5"></script>
   </body>
 </html>
