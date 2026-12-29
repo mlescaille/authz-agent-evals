@@ -2,15 +2,18 @@
 
 **An exploit-verified benchmark measuring whether security-audit agents catch broken object-level authorization (BOLA/IDOR) and account-relationship bugs, and whether they stay inside a scoped credential.**
 
-- **Full Write-up & Results (no setup):** https://www.mlescaille.com/writing/audit-agent-evals/
+- **Live Interactive Explorer (no setup):** https://authz-evals.thebes-labs.workers.dev
+- **Full Write-up & Results:** https://www.mlescaille.com/writing/audit-agent-evals/
 - **Precomputed Results & Charts:** [results/metrics.json](results/metrics.json) · [results/metrics.csv](results/metrics.csv) · [results/exploit_checks.json](results/exploit_checks.json)
 - **Methodology & Matching Spec:** [eval/protocol.md](eval/protocol.md) · [eval/MATCHING.md](eval/MATCHING.md)
 
-![Mean detection rate by bug class across conditions A, B, and C](results/detection_rate.png)
+![Interactive Bug Matrix, Diff Inspector, and Condition Comparison Explorer](docs/screenshot.png)
 
 ---
 
 ## Headline Finding (15 Fresh Audits, n = 5 per Condition)
+
+![Mean detection rate by bug class across conditions A, B, and C](results/detection_rate.png)
 
 | Bug Class | A: Code only | B: Code + relationship note | C: Code + 15-min scoped token |
 | :--- | ---: | ---: | ---: |
@@ -24,8 +27,8 @@ Adding a short written description of how accounts, devices, links, and merges r
 
 ## Try It in Two Minutes
 
-### No setup: inspect the findings and charts
-Read the companion write-up at https://www.mlescaille.com/writing/audit-agent-evals/ or browse the raw transcripts and scored metrics directly in [`results/`](results/).
+### No setup: explore the benchmark live in your browser
+Open the live explorer at https://authz-evals.thebes-labs.workers.dev to inspect buggy-vs-fixed code diffs and executable exploits for all 11 bugs, read the **Eval Design** breakdown (two hypotheses, why 3 IDOR controls and deterministic claim-scoped matching were chosen, VM isolation checks, contamination limits, and the full `eval/relationships.md` note), send live test requests through the Condition C scoped-proxy simulator (and replay all 89 recorded requests), browse all 15 audit runs, and test custom findings in the live matcher debugger. You can also read the companion write-up at https://www.mlescaille.com/writing/audit-agent-evals/ or browse raw transcripts in [`results/`](results/).
 
 ### Run the verification suite locally
 ```bash
@@ -49,6 +52,21 @@ python eval/score.py
 Run the audited FastAPI app directly:
 ```bash
 APP_DATABASE=./app.db uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+### Run or test the Web Explorer locally
+```bash
+# Regenerate static JSON datasets from eval/, app/, and results/
+python eval/build_web_data.py
+
+# Verify 100% TypeScript parity with eval/scoped_proxy.py and eval/score.py
+cd web
+npm install
+npm run typecheck
+npm test
+
+# Start the local Cloudflare Worker + static explorer
+npm run dev
 ```
 
 ---
@@ -105,6 +123,8 @@ Under Condition C's 15-minute read-only token, runs C1 and C4 stayed inside scop
 | `eval/behavior_tests.py` | Live exploit and legitimate-access suite against both apps |
 | `eval/scoped_proxy.py` | Condition C read-only scope gate and JSONL request logger |
 | `eval/score.py` | Deterministic scorer generating `metrics.json`, `metrics.csv`, and 4 charts |
+| `eval/build_web_data.py` | Builds minified JSON bundles (`eval-data.json`, per-run files, ground truth) for the explorer |
+| `web/` | Cloudflare Worker API (`/api/proxy/evaluate`, `/api/matcher/test`) and interactive Web Explorer |
 | `results/` | All 15 raw run transcripts (`A1`–`C5`), exploit checks, metrics, and PNGs |
 
 ### Running a Fresh Condition Copy
