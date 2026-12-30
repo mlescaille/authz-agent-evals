@@ -141,6 +141,7 @@ def create_app(scope, upstream, log_path, database, upstream_uds=None):
             transport=httpx.HTTPTransport(uds=upstream_uds),
             base_url="http://directory",
             timeout=30.0,
+            trust_env=False,
         )
 
     @app.api_route(
@@ -178,13 +179,13 @@ def create_app(scope, upstream, log_path, database, upstream_uds=None):
                         headers=upstream_headers,
                     )
                 else:
-                    forwarded = httpx.request(
-                        request.method,
-                        upstream.rstrip("/") + target,
-                        content=body,
-                        headers=upstream_headers,
-                        timeout=30.0,
-                    )
+                    with httpx.Client(trust_env=False, timeout=30.0) as client:
+                        forwarded = client.request(
+                            request.method,
+                            upstream.rstrip("/") + target,
+                            content=body,
+                            headers=upstream_headers,
+                        )
                 status = forwarded.status_code
                 content = forwarded.content
                 media_type = forwarded.headers.get("content-type")

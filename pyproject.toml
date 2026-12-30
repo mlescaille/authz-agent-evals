@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,22 +7,54 @@ name = "authz-agent-evals"
 version = "1.0.0"
 description = "Exploit-verified authorization and scoped-authority benchmark for security-audit agents"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.115",
     "uvicorn>=0.30",
     "httpx>=0.27",
     "pyyaml>=6.0",
-    "matplotlib>=3.8",
-]
-
-[project.optional-dependencies]
-inspect = [
     "inspect-ai>=0.3.100",
 ]
 
+[project.optional-dependencies]
+charts = [
+    "matplotlib>=3.8",
+]
+dev = [
+    "inspect-evals-lint>=0.13.0",
+    "pytest>=8.0",
+    "ruff>=0.15.0",
+]
+
+[dependency-groups]
+dev = [
+    "inspect-evals-lint>=0.13.0",
+    "pytest>=8.0",
+    "ruff>=0.15.0",
+]
+
 [project.entry-points.inspect_ai]
-authz_agent_evals = "inspect_eval._registry"
+authz_agent_evals = "authz_agent_evals._registry"
 
 [tool.setuptools.packages.find]
-include = ["app*", "eval*", "inspect_eval*"]
+include = ["app*", "eval*", "authz_agent_evals*"]
+
+[tool.setuptools.package-data]
+eval = ["ground_truth.yaml", "relationships.md"]
+authz_agent_evals = ["data/*.json"]
+
+[tool.inspect-evals-lint]
+preset = "single-eval"
+source-root = "."
+eval-yaml-required = false
+ignore-dirs = ["app", "eval", "web", "results", "docs", "tests"]
+
+[tool.ruff.lint]
+extend-select = ["PLW1514"]
+preview = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

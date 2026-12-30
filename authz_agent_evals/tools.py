@@ -16,7 +16,7 @@ import httpx
 from inspect_ai.tool import Tool, ToolError, tool
 from inspect_ai.util import store
 
-from inspect_eval.runtime import SampleRuntime, get_runtime
+from authz_agent_evals.runtime import SampleRuntime, get_runtime
 
 ALLOWED_HTTP_METHODS = frozenset({"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"})
 MAX_FILE_LINES = 800

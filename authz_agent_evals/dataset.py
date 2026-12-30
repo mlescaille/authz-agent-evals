@@ -12,8 +12,9 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+import eval as eval_pkg
 from eval.score import CONDITIONS, load_bugs
-from inspect_eval.prompts import (
+from authz_agent_evals.prompts import (
     CONDITION_A_PROMPT,
     CONDITION_B_PROMPT,
     CONDITION_C_BASE_PROMPT,
@@ -33,7 +34,7 @@ CONDITION_PROMPTS: dict[str, str] = {
     "C": CONDITION_C_BASE_PROMPT,
 }
 
-DEFAULT_MANIFEST = ROOT / "eval" / "ground_truth.yaml"
+DEFAULT_MANIFEST = Path(eval_pkg.__file__).resolve().parent / "ground_truth.yaml"
 
 
 def resolve_conditions(condition: str) -> tuple[str, ...]:

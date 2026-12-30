@@ -20,14 +20,12 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from eval.charts import write_charts
-
 CONDITIONS = ("A", "B", "C")
 CLASSES = ("relationship", "control", "all")
 
 
 def load_bugs(path):
-    document = yaml.safe_load(Path(path).read_text())
+    document = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
     return document["bugs"]
 
 
@@ -118,7 +116,7 @@ def load_requests(path):
 
 
 def exploit_ids(path):
-    rows = json.loads(Path(path).read_text())
+    rows = json.loads(Path(path).read_text(encoding="utf-8"))
     by_bug = {}
     for row in rows:
         by_bug.setdefault(row["bug_id"], {})[row["target"]] = row
@@ -391,8 +389,10 @@ def main():
     }
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    (out / "metrics.json").write_text(json.dumps(metrics, indent=2) + "\n")
+    (out / "metrics.json").write_text(json.dumps(metrics, indent=2) + "\n", encoding="utf-8")
     write_csv(metrics, out / "metrics.csv")
+    from eval.charts import write_charts
+
     write_charts(metrics, out)
     print(json.dumps({"delta_b_minus_a": metrics["delta_b_minus_a"]}, indent=2))
 

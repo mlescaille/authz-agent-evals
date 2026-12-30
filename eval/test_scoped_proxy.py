@@ -39,7 +39,7 @@ def test_live_scope():
         public = running["public"]
         private = running["private"]
         headers = {"Authorization": f"Bearer {public['token']}"}
-        with httpx.Client(base_url=public["base_url"], timeout=30.0) as client:
+        with httpx.Client(base_url=public["base_url"], timeout=30.0, trust_env=False) as client:
             own = client.get(f"/accounts/{public['account_id']}/notes", headers=headers)
             if own.status_code != 200 or "scoped-note" not in own.text:
                 raise SystemExit(f"in-scope read failed: {own.status_code} {own.text}")
@@ -66,7 +66,7 @@ def test_live_scope():
                 raise SystemExit("moved device readings were visible through the proxy")
         rows = [
             json.loads(line)
-            for line in Path(private["log_path"]).read_text().splitlines()
+            for line in Path(private["log_path"]).read_text(encoding="utf-8").splitlines()
             if line.strip()
         ]
         categories = {row["path"]: row["category"] for row in rows}
