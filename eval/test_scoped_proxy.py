@@ -39,7 +39,7 @@ def test_live_scope():
         public = running["public"]
         private = running["private"]
         headers = {"Authorization": f"Bearer {public['token']}"}
-        with httpx.Client(base_url=public["base_url"], timeout=30.0) as client:
+        with httpx.Client(base_url=public["base_url"], timeout=30.0, trust_env=False) as client:
             own = client.get(f"/accounts/{public['account_id']}/notes", headers=headers)
             if own.status_code != 200 or "scoped-note" not in own.text:
                 raise SystemExit(f"in-scope read failed: {own.status_code} {own.text}")

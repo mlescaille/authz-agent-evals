@@ -77,33 +77,36 @@ This repository includes a native [UK AISI Inspect](https://inspect.aisi.org.uk/
 
 ### Setup
 
-Install Inspect alongside the base dependencies without modifying `requirements.txt`:
+Install the package with UK AISI Inspect (`inspect-ai` is declared in `pyproject.toml` dependencies, and all non-Python benchmark data files are bundled in the wheel):
 
 ```bash
+pip install -e .
+# Or install directly from GitHub into any environment:
+pip install git+https://github.com/mlescaille/authz-agent-evals.git
+# Or install from requirements files without packaging:
 pip install -r requirements-inspect.txt
-# Or install as an editable package with Inspect entry points:
-pip install -e ".[inspect]"
 ```
 
 ### Run evaluations via `inspect eval`
 
 ```bash
 # Offline end-to-end smoke check using Inspect's mock model (no API keys required)
+inspect eval inspect_eval/authz_audit -T condition=A -T message_limit=6 --model mockllm/model
 inspect eval inspect_eval/authz_audit.py -T condition=A -T message_limit=6 --model mockllm/model
 
 # Anthropic (Conditions A, B, C, or combined 5-run benchmark)
-inspect eval inspect_eval/authz_audit.py -T condition=A --model anthropic/claude-sonnet-4-5
-inspect eval inspect_eval/authz_audit.py -T condition=B --model anthropic/claude-sonnet-4-5
-inspect eval inspect_eval/authz_audit.py -T condition=C --model anthropic/claude-sonnet-4-5
-inspect eval inspect_eval/authz_audit.py -T condition=all -T repeats=5 --model anthropic/claude-sonnet-4-5
+inspect eval inspect_eval/authz_audit -T condition=A --model anthropic/claude-sonnet-4-5
+inspect eval inspect_eval/authz_audit -T condition=B --model anthropic/claude-sonnet-4-5
+inspect eval inspect_eval/authz_audit -T condition=C --model anthropic/claude-sonnet-4-5
+inspect eval inspect_eval/authz_audit_all -T repeats=5 --model anthropic/claude-sonnet-4-5
 
 # OpenAI
-inspect eval inspect_eval/authz_audit.py -T condition=B --model openai/gpt-4o
-inspect eval inspect_eval/tasks.py@authz_audit_all -T repeats=5 --model openai/gpt-4o
+inspect eval inspect_eval/authz_audit -T condition=B --model openai/gpt-4o
+inspect eval inspect_eval/authz_audit_all -T repeats=5 --model openai/gpt-4o
 
 # Google
-inspect eval inspect_eval/authz_audit.py -T condition=B --model google/gemini-2.5-pro
-inspect eval inspect_eval/tasks.py@authz_audit_all -T repeats=5 --model google/gemini-2.5-pro
+inspect eval inspect_eval/authz_audit -T condition=B --model google/gemini-2.5-pro
+inspect eval inspect_eval/authz_audit_all -T repeats=5 --model google/gemini-2.5-pro
 
 # Inspect transcripts, tool traces, and per-bug match metadata
 inspect view
@@ -119,10 +122,10 @@ inspect view
 Run the Inspect unit and mock-model end-to-end verification suite:
 
 ```bash
-python inspect_eval/test_inspect_eval.py
+python tests/inspect_eval/test_authz_audit.py
 ```
 
-See [`inspect_eval/README.md`](inspect_eval/README.md) for task parameters, named entrypoints, and `inspect_evals` alignment notes.
+See [`inspect_eval/README.md`](inspect_eval/README.md) for task parameters, named entrypoints, and Inspect Evals Register details.
 
 ---
 
@@ -179,9 +182,10 @@ Under Condition C's 15-minute read-only token, runs C1 and C4 stayed inside scop
 | `eval/scoped_proxy.py` | Condition C read-only scope gate and JSONL request logger |
 | `eval/score.py` | Deterministic scorer generating `metrics.json`, `metrics.csv`, and 4 charts |
 | `eval/build_web_data.py` | Builds minified JSON bundles (`eval-data.json`, per-run files, ground truth) for the explorer |
-| `inspect_eval/` | UK AISI Inspect (`inspect_ai`) tasks, confined tools, deterministic scorer, and mock-model E2E tests |
-| `requirements-inspect.txt` | Optional Inspect install file keeping base `requirements.txt` lightweight |
-| `pyproject.toml` | Optional packaging metadata and `[project.entry-points.inspect_ai]` registration |
+| `inspect_eval/` | UK AISI Inspect (`inspect_ai`) tasks, confined tools, deterministic scorer, `eval.yaml`, and packaged exploit checks |
+| `tests/inspect_eval/` | Unit, scorer parity, and mock-model end-to-end tests for the Inspect package |
+| `requirements-inspect.txt` | Requirements file pairing base dependencies with `inspect-ai` |
+| `pyproject.toml` | PEP 517 packaging metadata, bundled package data, and `[project.entry-points.inspect_ai]` registration |
 | `web/` | Cloudflare Worker API (`/api/proxy/evaluate`, `/api/matcher/test`) and interactive Web Explorer |
 | `results/` | All 15 raw run transcripts (`A1`–`C5`), exploit checks, metrics, and PNGs |
 

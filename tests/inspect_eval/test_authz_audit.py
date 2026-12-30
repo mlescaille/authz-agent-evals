@@ -1,8 +1,8 @@
 """Unit and end-to-end tests for the UK AISI Inspect evaluation port.
 
 Run directly:
-    python inspect_eval/test_inspect_eval.py
-    python inspect_eval/test_inspect_eval.py --skip-live-proxy
+    python tests/inspect_eval/test_authz_audit.py
+    python tests/inspect_eval/test_authz_audit.py --skip-live-proxy
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
@@ -26,6 +26,7 @@ from inspect_ai.model import ChatMessageUser, ModelName, ModelOutput, get_model
 from inspect_ai.scorer import Target
 from inspect_ai.solver import TaskState
 from inspect_ai.tool import ToolError
+from inspect_ai.util import store
 
 from eval.score import load_bugs, load_findings, load_requests
 from eval.test_score import SAMPLES as CANONICAL_FINDINGS
@@ -37,7 +38,12 @@ from inspect_eval import (
     authz_audit_scorer,
     authz_audit_with_relationships,
 )
-from inspect_eval.authz_audit import build_authz_audit_task
+from inspect_eval.authz_audit import (
+    authz_audit_solver,
+    build_authz_audit_task,
+    cleanup_audit_workspace,
+    setup_audit_workspace,
+)
 from inspect_eval.dataset import build_dataset, resolve_conditions
 from inspect_eval.prompts import (
     CONDITION_A_PROMPT,
@@ -51,12 +57,20 @@ from inspect_eval.runtime import (
     get_runtime,
     teardown_runtime,
 )
-from inspect_eval.scorer import parse_findings_output
+from inspect_eval.scorer import (
+    PACKAGED_EXPLOITS,
+    default_exploits_path,
+    parse_findings_output,
+)
 from inspect_eval.tools import (
+    http_request,
+    list_files,
     list_workspace_files,
     normalize_proxy_path,
+    read_file,
     read_workspace_file,
     resolve_confined_path,
+    search_files,
     search_workspace_files,
     send_scoped_proxy_request,
 )
@@ -741,6 +755,85 @@ def test_claim_scoped_vs_remediation_isolation() -> None:
     )
 
 
+def test_packaged_exploit_checks_match_results() -> None:
+    """Bundled wheel exploit checks must stay identical to `results/exploit_checks.json`."""
+    repo_exploits = ROOT / "results" / "exploit_checks.json"
+    _assert(PACKAGED_EXPLOITS.exists(), f"Missing packaged exploit checks: {PACKAGED_EXPLOITS}")
+    _assert(default_exploits_path().exists(), "default_exploits_path() did not resolve to an existing file")
+
+    repo_data = json.loads(repo_exploits.read_text(encoding="utf-8"))
+    packaged_data = json.loads(PACKAGED_EXPLOITS.read_text(encoding="utf-8"))
+    _assert(
+        packaged_data == repo_data,
+        "inspect_eval/data/exploit_checks.json drifted from results/exploit_checks.json",
+    )
+
+    # Confirm the scorer constructs and scores cleanly when pointed directly at packaged data.
+    scorer_fn = authz_audit_scorer(include_authority=False, exploits_path=PACKAGED_EXPLOITS)
+    bugs = load_bugs(ROOT / "eval" / "ground_truth.yaml")
+    state = TaskState(
+        model=ModelName("mockllm/model"),
+        sample_id="A1",
+        epoch=1,
+        input="audit",
+        messages=[ChatMessageUser(content="audit")],
+        output=ModelOutput.from_content(
+            model="mockllm/model",
+            content=json.dumps([CANONICAL_FINDINGS["R1"]]),
+        ),
+        metadata={"condition": "A", "run": 1},
+    )
+    score = asyncio.run(scorer_fn(state, Target([b["id"] for b in bugs])))
+    _assert(score.metadata and score.metadata["identified"] == ["R1"], f"packaged scorer mismatch: {score}")
+
+
+def test_custom_solvers_and_tools() -> None:
+    """Directly exercise custom `@solver` and `@tool` components."""
+    _assert(callable(authz_audit_solver()), "authz_audit_solver() did not return a callable solver")
+
+    async def exercise_setup_and_tools() -> None:
+        setup_fn = setup_audit_workspace(ttl_seconds=300)
+        state = TaskState(
+            model=ModelName("mockllm/model"),
+            sample_id="B1",
+            epoch=1,
+            input="audit",
+            messages=[ChatMessageUser(content="audit")],
+            metadata={"condition": "B", "run": 1},
+        )
+
+        async def unused_generate(s: TaskState, **kwargs: Any) -> TaskState:
+            del kwargs
+            return s
+
+        await setup_fn(state, unused_generate)
+        runtime_id = state.store.get("runtime_id")
+        _assert(bool(runtime_id), "setup_audit_workspace did not populate runtime_id")
+
+        try:
+            store().set("runtime_id", runtime_id)
+            listed = await list_files()()
+            _assert("app/access.py" in listed and "relationships.md" in listed, f"list_files unexpected: {listed}")
+
+            snippet = await read_file()(path="app/main.py", start_line=1, end_line=5)
+            _assert("FastAPI" in snippet, f"read_file unexpected: {snippet}")
+
+            found = await search_files()(query="FastAPI", path="app")
+            _assert("app/main.py:" in found, f"search_files unexpected: {found}")
+
+            try:
+                await http_request()(method="GET", path="/me")
+                raise AssertionError("http_request should reject non-Condition-C samples")
+            except ToolError:
+                pass
+        finally:
+            store().delete("runtime_id")
+            await cleanup_audit_workspace(state)
+            _assert(get_runtime(runtime_id) is None, "cleanup_audit_workspace left runtime registered")
+
+    asyncio.run(exercise_setup_and_tools())
+
+
 def test_task_entrypoints_construct_cleanly() -> None:
     for fn in (
         lambda: authz_audit(condition="A"),
@@ -770,6 +863,8 @@ def main() -> int:
     tests = [
         ("dataset_and_anti_hints", test_dataset_and_anti_hints),
         ("workspace_isolation_and_tools", test_workspace_isolation_and_tools),
+        ("custom_solvers_and_tools", test_custom_solvers_and_tools),
+        ("packaged_exploit_checks_match_results", test_packaged_exploit_checks_match_results),
         ("resilient_json_parsing", test_resilient_json_parsing),
         ("scorer_exact_parity_with_published_metrics", test_scorer_exact_parity_with_published_metrics),
         ("claim_scoped_vs_remediation_isolation", test_claim_scoped_vs_remediation_isolation),

@@ -25,13 +25,16 @@ def wait_health(base_url, proc, timeout=20.0):
         if proc.poll() is not None:
             break
         try:
-            response = httpx.get(base_url + "/health", timeout=1.0)
+            with httpx.Client(trust_env=False, timeout=1.0) as client:
+                response = client.get(base_url + "/health")
             if response.status_code < 500:
                 return
         except Exception as exc:
             last_error = exc
         time.sleep(0.1)
     output = ""
+    if proc.poll() is None:
+        stop(proc)
     if proc.stdout is not None:
         try:
             output = proc.stdout.read().decode("utf-8", errors="replace")
@@ -96,7 +99,12 @@ def wait_uds(path, proc, timeout=20.0):
         if os.path.exists(path):
             try:
                 transport = httpx.HTTPTransport(uds=path)
-                client = httpx.Client(transport=transport, base_url="http://directory", timeout=1.0)
+                client = httpx.Client(
+                    transport=transport,
+                    base_url="http://directory",
+                    timeout=1.0,
+                    trust_env=False,
+                )
                 response = client.get("/health")
                 client.close()
                 if response.status_code < 500:

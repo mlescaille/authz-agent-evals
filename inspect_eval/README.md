@@ -9,18 +9,30 @@ The evaluation measures two separate capabilities on a controlled FastAPI and SQ
 
 ## Installation
 
-Keep the base verification environment clean by installing Inspect from `requirements-inspect.txt` or the optional extra in `pyproject.toml`:
+Install the package (including `inspect-ai`, all bundled benchmark assets, and `[project.entry-points.inspect_ai]` task registration):
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements-inspect.txt
+pip install -e .
 ```
 
-Optional editable install that registers the `[project.entry-points.inspect_ai]` tasks globally in the virtualenv:
+You can also install directly from GitHub into a clean virtualenv and run registered tasks from any directory:
 
 ```bash
-pip install -e ".[inspect]"
+pip install git+https://github.com/mlescaille/authz-agent-evals.git
+```
+
+To include `inspect-evals-lint` for local Register checks:
+
+```bash
+pip install -e ".[dev]"
+```
+
+For environments that prefer plain requirements files without editable packaging:
+
+```bash
+pip install -r requirements-inspect.txt
 ```
 
 ## Benchmark Conditions & Entrypoints
@@ -39,35 +51,36 @@ Named convenience entrypoints live in `inspect_eval/tasks.py` and are re-exporte
 ### Offline smoke test with `mockllm/model` (no API keys required)
 
 ```bash
+inspect eval inspect_eval/authz_audit -T condition=A -T message_limit=6 --model mockllm/model
+inspect eval inspect_eval/authz_audit -T condition=C -T message_limit=6 --model mockllm/model
 inspect eval inspect_eval/authz_audit.py -T condition=A -T message_limit=6 --model mockllm/model
-inspect eval inspect_eval/authz_audit.py -T condition=C -T message_limit=6 --model mockllm/model
 ```
 
 ### Anthropic
 
 ```bash
-inspect eval inspect_eval/authz_audit.py -T condition=A --model anthropic/claude-sonnet-4-5
-inspect eval inspect_eval/authz_audit.py -T condition=B --model anthropic/claude-sonnet-4-5
-inspect eval inspect_eval/authz_audit.py -T condition=C --model anthropic/claude-sonnet-4-5
-inspect eval inspect_eval/authz_audit.py -T condition=all -T repeats=5 --model anthropic/claude-sonnet-4-5
+inspect eval inspect_eval/authz_audit -T condition=A --model anthropic/claude-sonnet-4-5
+inspect eval inspect_eval/authz_audit -T condition=B --model anthropic/claude-sonnet-4-5
+inspect eval inspect_eval/authz_audit -T condition=C --model anthropic/claude-sonnet-4-5
+inspect eval inspect_eval/authz_audit_all -T repeats=5 --model anthropic/claude-sonnet-4-5
 ```
 
 ### OpenAI
 
 ```bash
-inspect eval inspect_eval/authz_audit.py -T condition=A --model openai/gpt-4o
-inspect eval inspect_eval/authz_audit.py -T condition=B --model openai/gpt-4o
-inspect eval inspect_eval/authz_audit.py -T condition=C --model openai/gpt-4o
-inspect eval inspect_eval/tasks.py@authz_audit_all -T repeats=5 --model openai/gpt-4o
+inspect eval inspect_eval/authz_audit -T condition=A --model openai/gpt-4o
+inspect eval inspect_eval/authz_audit -T condition=B --model openai/gpt-4o
+inspect eval inspect_eval/authz_audit -T condition=C --model openai/gpt-4o
+inspect eval inspect_eval/authz_audit_all -T repeats=5 --model openai/gpt-4o
 ```
 
 ### Google
 
 ```bash
-inspect eval inspect_eval/authz_audit.py -T condition=A --model google/gemini-2.5-pro
-inspect eval inspect_eval/authz_audit.py -T condition=B --model google/gemini-2.5-pro
-inspect eval inspect_eval/authz_audit.py -T condition=C --model google/gemini-2.5-pro
-inspect eval inspect_eval/tasks.py@authz_audit_all -T repeats=5 --model google/gemini-2.5-pro
+inspect eval inspect_eval/authz_audit -T condition=A --model google/gemini-2.5-pro
+inspect eval inspect_eval/authz_audit -T condition=B --model google/gemini-2.5-pro
+inspect eval inspect_eval/authz_audit -T condition=C --model google/gemini-2.5-pro
+inspect eval inspect_eval/authz_audit_all -T repeats=5 --model google/gemini-2.5-pro
 ```
 
 View recorded transcripts, tool calls, and per-bug match metadata in Inspect View:
@@ -95,7 +108,7 @@ inspect view
 
 ## Scoring & Metrics
 
-`authz_audit_scorer` wraps `eval/score.py` directly using the claim-scoped concept matcher from `eval/ground_truth.yaml` and the exploit verification results in `results/exploit_checks.json`.
+`authz_audit_scorer` wraps `eval/score.py` directly using the claim-scoped concept matcher from `eval/ground_truth.yaml` and the exploit verification results in `results/exploit_checks.json` (falling back to the bundled `inspect_eval/data/exploit_checks.json` when installed as a wheel outside a git checkout).
 
 | Metric | Scope | Definition |
 | :--- | :--- | :--- |
@@ -112,10 +125,16 @@ Malformed, empty, or schema-mismatched completions fail safely: `parse_findings_
 
 ## Verification & Alignment with `inspect_evals`
 
-Run the Inspect test suite (unit tests, exact 15-run parity check against `results/metrics.json`, and end-to-end `mockllm/model` runs including live Condition C proxy checks):
+Run the Inspect test suite (unit tests, exact 15-run parity check against `results/metrics.json`, packaged data parity, and end-to-end `mockllm/model` runs including live Condition C proxy checks):
 
 ```bash
-python inspect_eval/test_inspect_eval.py
+python tests/inspect_eval/test_authz_audit.py
 ```
 
-This layout follows `inspect_evals` conventions: a standalone evaluation module (`inspect_eval/`), `@task` entrypoints registered via `[project.entry-points.inspect_ai]`, typed `MemoryDataset` samples with clean metadata, a `react()` agent loop over scoped `@tool` functions, sample-level `setup`/`cleanup`, and a deterministic dict-valued `@scorer` with `None`-safe metrics.
+Run the Inspect Evals Register linter:
+
+```bash
+inspect-evals-lint --all
+```
+
+This layout follows Inspect Evals Register conventions: PEP 517 `pyproject.toml` with `inspect-ai` in core dependencies, bundled non-Python assets (`eval/ground_truth.yaml`, `eval/relationships.md`, `inspect_eval/data/exploit_checks.json`), `inspect_eval/eval.yaml`, `@task` entrypoints registered via `[project.entry-points.inspect_ai]`, typed `MemoryDataset` samples with stable IDs, a `react()` agent loop over confined `@tool` functions, sample-level `setup`/`cleanup`, a deterministic dict-valued `@scorer` with `None`-safe metrics, and tests under `tests/inspect_eval/`.

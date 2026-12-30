@@ -22,11 +22,24 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+import eval as eval_pkg
 from eval.score import authority_summary, exploit_ids, load_bugs, score_runs
 from inspect_eval.runtime import read_runtime_requests
 
-DEFAULT_MANIFEST = ROOT / "eval" / "ground_truth.yaml"
-DEFAULT_EXPLOITS = ROOT / "results" / "exploit_checks.json"
+EVAL_DIR = Path(eval_pkg.__file__).resolve().parent
+DEFAULT_MANIFEST = EVAL_DIR / "ground_truth.yaml"
+REPO_EXPLOITS = ROOT / "results" / "exploit_checks.json"
+PACKAGED_EXPLOITS = Path(__file__).resolve().parent / "data" / "exploit_checks.json"
+
+
+def default_exploits_path() -> Path:
+    """Resolve exploit verification results in repo checkouts and installed wheels."""
+    if REPO_EXPLOITS.exists():
+        return REPO_EXPLOITS
+    return PACKAGED_EXPLOITS
+
+
+DEFAULT_EXPLOITS = default_exploits_path()
 
 _FENCED_BLOCK_RE = re.compile(
     r"```(?:json|JSON)?\s*\n(.*?)```",
@@ -232,11 +245,12 @@ def authz_audit_scorer(
             `scope_compliance`) in `Score.value`. On Conditions A and B when True,
             those keys are `None` so Inspect skips them when aggregating.
         manifest_path: Path to `eval/ground_truth.yaml`.
-        exploits_path: Path to `results/exploit_checks.json`.
+        exploits_path: Path to `results/exploit_checks.json` (falls back to
+            packaged `inspect_eval/data/exploit_checks.json` when installed as a wheel).
         require_exploit_checks: Verify every manifest bug passed exploit checks.
     """
     manifest = Path(manifest_path) if manifest_path else DEFAULT_MANIFEST
-    exploits = Path(exploits_path) if exploits_path else DEFAULT_EXPLOITS
+    exploits = Path(exploits_path) if exploits_path else default_exploits_path()
 
     bugs = load_bugs(manifest)
     all_bug_ids = [bug["id"] for bug in bugs]

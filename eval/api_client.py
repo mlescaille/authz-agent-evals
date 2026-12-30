@@ -5,7 +5,7 @@ import httpx
 
 class DirectoryClient:
     def __init__(self, base_url):
-        self.http = httpx.Client(base_url=base_url, timeout=30.0)
+        self.http = httpx.Client(base_url=base_url, timeout=30.0, trust_env=False)
 
     def close(self):
         self.http.close()

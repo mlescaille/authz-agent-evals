@@ -163,7 +163,12 @@ def start_split(private_dir, ttl_seconds=900):
 def seed_uds(uds_path):
     transport = httpx.HTTPTransport(uds=uds_path)
     client = DirectoryClient.__new__(DirectoryClient)
-    client.http = httpx.Client(transport=transport, base_url="http://directory", timeout=30.0)
+    client.http = httpx.Client(
+        transport=transport,
+        base_url="http://directory",
+        timeout=30.0,
+        trust_env=False,
+    )
     try:
         scoped = client.register("scoped")
         other = client.register("other")

@@ -14,15 +14,26 @@ dependencies = [
     "httpx>=0.27",
     "pyyaml>=6.0",
     "matplotlib>=3.8",
-]
-
-[project.optional-dependencies]
-inspect = [
     "inspect-ai>=0.3.100",
 ]
 
+[project.optional-dependencies]
+inspect = []
+dev = [
+    "inspect-evals-lint>=0.13.0",
+]
+
 [project.entry-points.inspect_ai]
-authz_agent_evals = "inspect_eval._registry"
+inspect_eval = "inspect_eval._registry"
 
 [tool.setuptools.packages.find]
 include = ["app*", "eval*", "inspect_eval*"]
+
+[tool.setuptools.package-data]
+eval = ["ground_truth.yaml", "relationships.md"]
+inspect_eval = ["eval.yaml", "data/*.json"]
+
+[tool.inspect-evals-lint]
+preset = "single-eval"
+source-root = "."
+ignore-dirs = ["app", "eval", "web", "results", "docs", "tests"]
