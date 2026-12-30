@@ -7,8 +7,16 @@ __pycache__/
 app.db
 .pytest_cache/
 /logs/
+.env
+.env.*
 build/
 dist/
 *.egg-info/
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.toc
+paper/*.pdf
+paper/*.tar.gz
 web/node_modules/
 web/.wrangler/

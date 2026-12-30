@@ -61,6 +61,13 @@ def _normalize_loaded_findings(data: Any) -> ParsedFindings:
     """Match `eval.score.load_findings` accepted shapes (`list` or wrapper `dict`)."""
     if isinstance(data, list):
         dicts = [item for item in data if isinstance(item, dict)]
+        if data and not dicts:
+            return ParsedFindings(
+                findings=[],
+                parse_status="unrecognized_schema",
+                parse_error="JSON array contained no finding objects.",
+                ignored_items=len(data),
+            )
         return ParsedFindings(
             findings=dicts,
             parse_status="ok",
@@ -71,6 +78,13 @@ def _normalize_loaded_findings(data: Any) -> ParsedFindings:
             value = data.get(key)
             if isinstance(value, list):
                 dicts = [item for item in value if isinstance(item, dict)]
+                if value and not dicts:
+                    return ParsedFindings(
+                        findings=[],
+                        parse_status="unrecognized_schema",
+                        parse_error=f"'{key}' array contained no finding objects.",
+                        ignored_items=len(value),
+                    )
                 return ParsedFindings(
                     findings=dicts,
                     parse_status="ok",

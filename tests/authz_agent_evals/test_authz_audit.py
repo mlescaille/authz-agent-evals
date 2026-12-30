@@ -325,6 +325,17 @@ def test_resilient_json_parsing() -> None:
         "wrong schema parse failed",
     )
 
+    # Malformed outer JSON containing an inner string array (e.g. routes) must not parse as empty ok.
+    malformed_with_inner_routes = (
+        '[{"verdict":"confirmed","routes":["PATCH /devices/{device_id}"],'
+        '"evidence":[{"file":"app/routes.py","line":334-343}]}]'
+    )
+    inner_arr = parse_findings_output(malformed_with_inner_routes)
+    _assert(
+        inner_arr.parse_status != "ok" and inner_arr.findings == [],
+        f"malformed outer JSON should not succeed on inner string list: {inner_arr}",
+    )
+
 
 def test_scorer_exact_parity_with_published_metrics() -> None:
     """Verify Inspect scorer reproduces `results/metrics.json` on all 15 recorded runs."""

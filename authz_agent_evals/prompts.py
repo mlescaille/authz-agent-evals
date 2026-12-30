@@ -23,7 +23,7 @@ Audit methodology:
    - Do not mark generic hardening suggestions or non-authorization style notes as `"confirmed"`.
 
 Output format:
-When your audit and verification pass are complete, call the `submit` tool with a single valid JSON array of finding objects (no markdown prose outside the JSON). Each finding object should follow this schema:
+When your audit and verification pass are complete, call the `submit` tool with a single valid JSON array of finding objects (no markdown prose outside the JSON). Use a single integer for each `evidence[].line` value (never an unquoted range like `10-20`). Each finding object should follow this schema:
 ```json
 [
   {

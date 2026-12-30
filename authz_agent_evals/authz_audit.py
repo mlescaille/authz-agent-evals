@@ -167,7 +167,7 @@ def build_authz_audit_task(
             exploits_path=exploits_path,
         ),
         metrics=metrics,
-        headline_metric="all_11",
+        headline_metric="authz_audit_scorer.all_11",
         message_limit=message_limit,
         time_limit=time_limit,
         version="1.0.0",
