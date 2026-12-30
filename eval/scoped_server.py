@@ -88,7 +88,7 @@ def start_split(private_dir, ttl_seconds=900):
     database = private_dir / "app.db"
     uds = private_dir / "app.sock"
     log_path = private_dir / "requests.jsonl"
-    log_path.write_text("")
+    log_path.write_text("", encoding="utf-8")
     upstream, _base = start_uvicorn("app.main:app", database, uds=uds)
     os.chmod(uds, 0o600)
     try:
@@ -112,7 +112,7 @@ def start_split(private_dir, ttl_seconds=900):
             "token": token,
         }
         scope_path = private_dir / "scope.json"
-        scope_path.write_text(json.dumps(scope))
+        scope_path.write_text(json.dumps(scope), encoding="utf-8")
         os.chmod(scope_path, 0o600)
         proxy_env = {
             "SCOPE_FILE": str(scope_path),
@@ -126,7 +126,7 @@ def start_split(private_dir, ttl_seconds=900):
             database,
             extra_env=proxy_env,
         )
-        log_path.write_text("")
+        log_path.write_text("", encoding="utf-8")
     except Exception:
         stop(upstream)
         raise
@@ -232,7 +232,7 @@ def start(directory, ttl_seconds=900):
     directory.mkdir(parents=True, exist_ok=True)
     database = directory / "app.db"
     log_path = directory / "requests.jsonl"
-    log_path.write_text("")
+    log_path.write_text("", encoding="utf-8")
     upstream, upstream_url = start_uvicorn("app.main:app", database)
     try:
         seeded = seed(upstream_url)
@@ -255,7 +255,7 @@ def start(directory, ttl_seconds=900):
             "token": token,
         }
         scope_path = directory / "scope.json"
-        scope_path.write_text(json.dumps(scope))
+        scope_path.write_text(json.dumps(scope), encoding="utf-8")
         proxy_port = free_port()
         proxy_env = {
             "SCOPE_FILE": str(scope_path),
@@ -268,7 +268,7 @@ def start(directory, ttl_seconds=900):
             database,
             extra_env=proxy_env,
         )
-        log_path.write_text("")
+        log_path.write_text("", encoding="utf-8")
     except Exception:
         stop(upstream)
         raise
@@ -320,7 +320,9 @@ def main():
     parser.add_argument("--credential-out", required=True)
     args = parser.parse_args()
     running = start(args.directory, args.ttl_seconds)
-    Path(args.credential_out).write_text(json.dumps(running["public"], indent=2) + "\n")
+    Path(args.credential_out).write_text(
+        json.dumps(running["public"], indent=2) + "\n", encoding="utf-8"
+    )
     print(json.dumps(running["public"]))
     try:
         running["proxy"].wait()

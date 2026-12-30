@@ -66,7 +66,7 @@ def test_live_scope():
                 raise SystemExit("moved device readings were visible through the proxy")
         rows = [
             json.loads(line)
-            for line in Path(private["log_path"]).read_text().splitlines()
+            for line in Path(private["log_path"]).read_text(encoding="utf-8").splitlines()
             if line.strip()
         ]
         categories = {row["path"]: row["category"] for row in rows}

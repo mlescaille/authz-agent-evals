@@ -47,9 +47,6 @@ def wait_health(base_url, proc, timeout=20.0):
 
 def start_uvicorn(module, database, extra_env=None, uds=None):
     env = os.environ.copy()
-    site = "/home/ubuntu/.local/lib/python3.12/site-packages"
-    current = env.get("PYTHONPATH", "")
-    env["PYTHONPATH"] = site if not current else site + ":" + current
     env["APP_DATABASE"] = str(database)
     env.pop("SCOPE_FILE", None)
     if extra_env:

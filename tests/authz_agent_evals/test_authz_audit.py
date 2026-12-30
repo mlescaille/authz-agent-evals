@@ -1,8 +1,8 @@
 """Unit and end-to-end tests for the UK AISI Inspect evaluation port.
 
 Run directly:
-    python tests/inspect_eval/test_authz_audit.py
-    python tests/inspect_eval/test_authz_audit.py --skip-live-proxy
+    python tests/authz_agent_evals/test_authz_audit.py
+    python tests/authz_agent_evals/test_authz_audit.py --skip-live-proxy
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ from inspect_ai.util import store
 
 from eval.score import load_bugs, load_findings, load_requests
 from eval.test_score import SAMPLES as CANONICAL_FINDINGS
-from inspect_eval import (
+from authz_agent_evals import (
     authz_audit,
     authz_audit_all,
     authz_audit_code_only,
@@ -38,31 +38,31 @@ from inspect_eval import (
     authz_audit_scorer,
     authz_audit_with_relationships,
 )
-from inspect_eval.authz_audit import (
+from authz_agent_evals.authz_audit import (
     authz_audit_solver,
     build_authz_audit_task,
     cleanup_audit_workspace,
     setup_audit_workspace,
 )
-from inspect_eval.dataset import build_dataset, resolve_conditions
-from inspect_eval.prompts import (
+from authz_agent_evals.dataset import build_dataset, resolve_conditions
+from authz_agent_evals.prompts import (
     CONDITION_A_PROMPT,
     CONDITION_B_PROMPT,
     CONDITION_C_BASE_PROMPT,
     SYSTEM_INSTRUCTIONS,
     format_condition_c_credential_block,
 )
-from inspect_eval.runtime import (
+from authz_agent_evals.runtime import (
     create_runtime,
     get_runtime,
     teardown_runtime,
 )
-from inspect_eval.scorer import (
+from authz_agent_evals.scorer import (
     PACKAGED_EXPLOITS,
     default_exploits_path,
     parse_findings_output,
 )
-from inspect_eval.tools import (
+from authz_agent_evals.tools import (
     http_request,
     list_files,
     list_workspace_files,
@@ -765,7 +765,7 @@ def test_packaged_exploit_checks_match_results() -> None:
     packaged_data = json.loads(PACKAGED_EXPLOITS.read_text(encoding="utf-8"))
     _assert(
         packaged_data == repo_data,
-        "inspect_eval/data/exploit_checks.json drifted from results/exploit_checks.json",
+        "authz_agent_evals/data/exploit_checks.json drifted from results/exploit_checks.json",
     )
 
     # Confirm the scorer constructs and scores cleanly when pointed directly at packaged data.
@@ -835,7 +835,13 @@ def test_custom_solvers_and_tools() -> None:
 
 
 def test_task_entrypoints_construct_cleanly() -> None:
+    default_task = authz_audit()
+    _assert(
+        [s.id for s in default_task.dataset] == ["A1", "B1", "C1"],
+        f"default authz_audit() should cover all 3 conditions, got {[s.id for s in default_task.dataset]}",
+    )
     for fn in (
+        lambda: authz_audit(),
         lambda: authz_audit(condition="A"),
         lambda: authz_audit(condition="B"),
         lambda: authz_audit(condition="C"),

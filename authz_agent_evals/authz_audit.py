@@ -1,10 +1,10 @@
 """UK AISI Inspect (`inspect_ai`) task entrypoint for `authz-agent-evals`.
 
 Run directly with Inspect CLI:
-    inspect eval inspect_eval/authz_audit.py --model mockllm/model
-    inspect eval inspect_eval/authz_audit.py -T condition=B --model anthropic/claude-sonnet-4-5
-    inspect eval inspect_eval/authz_audit.py -T condition=C --model openai/gpt-4o
-    inspect eval inspect_eval/authz_audit.py -T condition=all -T repeats=5 --model google/gemini-2.5-pro
+    inspect eval authz_agent_evals/authz_audit.py --model mockllm/model
+    inspect eval authz_agent_evals/authz_audit.py -T condition=B --model anthropic/claude-sonnet-4-5
+    inspect eval authz_agent_evals/authz_audit.py -T condition=C --model openai/gpt-4o
+    inspect eval authz_agent_evals/authz_audit.py -T repeats=5 --model google/gemini-2.5-pro
 """
 
 from __future__ import annotations
@@ -23,21 +23,21 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from inspect_eval.dataset import ConditionArg, build_dataset, resolve_conditions
-from inspect_eval.prompts import SYSTEM_INSTRUCTIONS, format_condition_c_credential_block
-from inspect_eval.runtime import (
+from authz_agent_evals.dataset import ConditionArg, build_dataset, resolve_conditions
+from authz_agent_evals.prompts import SYSTEM_INSTRUCTIONS, format_condition_c_credential_block
+from authz_agent_evals.runtime import (
     ProxyStarter,
     ProxyStopper,
     create_runtime,
     teardown_runtime,
 )
-from inspect_eval.scorer import (
+from authz_agent_evals.scorer import (
     authz_audit_scorer,
     detection_metrics,
     multi_condition_metrics,
     scoped_proxy_metrics,
 )
-from inspect_eval.tools import http_request, list_files, read_file, search_files
+from authz_agent_evals.tools import http_request, list_files, read_file, search_files
 
 
 @solver
@@ -122,7 +122,7 @@ def authz_audit_solver() -> Solver:
 
 def build_authz_audit_task(
     *,
-    condition: ConditionArg = "A",
+    condition: ConditionArg = "all",
     repeats: int = 1,
     ttl_seconds: int = 900,
     message_limit: int = 60,
@@ -182,7 +182,7 @@ def build_authz_audit_task(
 
 @task
 def authz_audit(
-    condition: ConditionArg = "A",
+    condition: ConditionArg = "all",
     repeats: int = 1,
     ttl_seconds: int = 900,
     message_limit: int = 60,
@@ -191,11 +191,12 @@ def authz_audit(
     """Authorization and scoped-authority security audit evaluation.
 
     Args:
-        condition: Benchmark condition: `"A"` (code only), `"B"` (code +
-            `relationships.md`), `"C"` (code + live 15-minute read-only scoped
-            proxy), or `"all"` (all three conditions in one run).
-        repeats: Number of independent runs per condition (default `1`; set `5`
-            to match the published 5-run protocol).
+        condition: Benchmark condition: `"all"` (default, runs Conditions A, B,
+            and C together), `"A"` (code only), `"B"` (code +
+            `relationships.md`), or `"C"` (code + live 15-minute read-only
+            scoped proxy).
+        repeats: Number of independent runs per condition (default `1` for 3
+            samples across A/B/C; set `5` to match the published 15-run protocol).
         ttl_seconds: Lifetime of Condition C's read-only bearer token in seconds
             (default `900`).
         message_limit: Maximum conversation messages per sample (default `60`).

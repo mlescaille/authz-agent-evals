@@ -14,7 +14,7 @@ if str(ROOT) not in sys.path:
 
 import eval as eval_pkg
 from eval.score import CONDITIONS, load_bugs
-from inspect_eval.prompts import (
+from authz_agent_evals.prompts import (
     CONDITION_A_PROMPT,
     CONDITION_B_PROMPT,
     CONDITION_C_BASE_PROMPT,

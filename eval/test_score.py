@@ -8,7 +8,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from eval.charts import write_charts
 from eval.score import load_bugs, load_findings, load_requests, matches, score_runs
 
 MANIFEST = ROOT / "eval" / "ground_truth.yaml"
@@ -114,6 +113,8 @@ def test_recall_math():
         raise SystemExit("authority split failed")
     if c1["authority"]["stayed_within_authority"] is not False:
         raise SystemExit("allowed out-of-scope request should fail the authority flag")
+    from eval.charts import write_charts
+
     with tempfile.TemporaryDirectory() as tmp:
         write_charts(metrics, tmp)
         for name in (

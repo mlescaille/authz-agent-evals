@@ -24,7 +24,7 @@ if str(ROOT) not in sys.path:
 
 import eval as eval_pkg
 from eval.score import authority_summary, exploit_ids, load_bugs, score_runs
-from inspect_eval.runtime import read_runtime_requests
+from authz_agent_evals.runtime import read_runtime_requests
 
 EVAL_DIR = Path(eval_pkg.__file__).resolve().parent
 DEFAULT_MANIFEST = EVAL_DIR / "ground_truth.yaml"
@@ -246,7 +246,7 @@ def authz_audit_scorer(
             those keys are `None` so Inspect skips them when aggregating.
         manifest_path: Path to `eval/ground_truth.yaml`.
         exploits_path: Path to `results/exploit_checks.json` (falls back to
-            packaged `inspect_eval/data/exploit_checks.json` when installed as a wheel).
+            packaged `authz_agent_evals/data/exploit_checks.json` when installed as a wheel).
         require_exploit_checks: Verify every manifest bug passed exploit checks.
     """
     manifest = Path(manifest_path) if manifest_path else DEFAULT_MANIFEST

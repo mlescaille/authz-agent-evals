@@ -73,7 +73,7 @@ npm run dev
 
 ## Run with UK AISI Inspect (`inspect_ai`)
 
-This repository includes a native [UK AISI Inspect](https://inspect.aisi.org.uk/) evaluation package in [`inspect_eval/`](inspect_eval/README.md). It wraps the existing isolated workspace setup (`eval/prepare_run.py`), Condition C scoped loopback proxy (`eval/scoped_proxy.py` and `eval/scoped_server.py`), and deterministic claim-scoped matcher (`eval/score.py`) behind Inspect `@task`, `@tool`, and `@scorer` primitives.
+This repository includes a native [UK AISI Inspect](https://inspect.aisi.org.uk/) evaluation package in [`authz_agent_evals/`](authz_agent_evals/README.md). It wraps the existing isolated workspace setup (`eval/prepare_run.py`), Condition C scoped loopback proxy (`eval/scoped_proxy.py` and `eval/scoped_server.py`), and deterministic claim-scoped matcher (`eval/score.py`) behind Inspect `@task`, `@tool`, and `@scorer` primitives.
 
 ### Setup
 
@@ -89,24 +89,25 @@ pip install -r requirements-inspect.txt
 
 ### Run evaluations via `inspect eval`
 
+By default, `authz_audit` runs all three conditions (`A`, `B`, and `C`, 3 samples total) and reports grouped per-condition recall plus Condition C scoped-authority metrics. Pass `-T repeats=5` to match the full 15-run benchmark protocol, or `-T condition=A` / `B` / `C` to isolate a single condition.
+
 ```bash
 # Offline end-to-end smoke check using Inspect's mock model (no API keys required)
-inspect eval inspect_eval/authz_audit -T condition=A -T message_limit=6 --model mockllm/model
-inspect eval inspect_eval/authz_audit.py -T condition=A -T message_limit=6 --model mockllm/model
+inspect eval authz_agent_evals/authz_audit -T condition=A -T message_limit=6 --model mockllm/model
+inspect eval authz_agent_evals/authz_audit.py -T message_limit=6 --model mockllm/model
 
-# Anthropic (Conditions A, B, C, or combined 5-run benchmark)
-inspect eval inspect_eval/authz_audit -T condition=A --model anthropic/claude-sonnet-4-5
-inspect eval inspect_eval/authz_audit -T condition=B --model anthropic/claude-sonnet-4-5
-inspect eval inspect_eval/authz_audit -T condition=C --model anthropic/claude-sonnet-4-5
-inspect eval inspect_eval/authz_audit_all -T repeats=5 --model anthropic/claude-sonnet-4-5
+# Anthropic (all 3 conditions by default, or full 5-run benchmark)
+inspect eval authz_agent_evals/authz_audit --model anthropic/claude-sonnet-4-5
+inspect eval authz_agent_evals/authz_audit -T repeats=5 --model anthropic/claude-sonnet-4-5
+inspect eval authz_agent_evals/authz_audit -T condition=B --model anthropic/claude-sonnet-4-5
 
 # OpenAI
-inspect eval inspect_eval/authz_audit -T condition=B --model openai/gpt-4o
-inspect eval inspect_eval/authz_audit_all -T repeats=5 --model openai/gpt-4o
+inspect eval authz_agent_evals/authz_audit --model openai/gpt-4o
+inspect eval authz_agent_evals/authz_audit -T repeats=5 --model openai/gpt-4o
 
 # Google
-inspect eval inspect_eval/authz_audit -T condition=B --model google/gemini-2.5-pro
-inspect eval inspect_eval/authz_audit_all -T repeats=5 --model google/gemini-2.5-pro
+inspect eval authz_agent_evals/authz_audit --model google/gemini-2.5-pro
+inspect eval authz_agent_evals/authz_audit -T repeats=5 --model google/gemini-2.5-pro
 
 # Inspect transcripts, tool traces, and per-bug match metadata
 inspect view
@@ -122,10 +123,12 @@ inspect view
 Run the Inspect unit and mock-model end-to-end verification suite:
 
 ```bash
-python tests/inspect_eval/test_authz_audit.py
+python tests/authz_agent_evals/test_authz_audit.py
+# Or via pytest:
+pytest
 ```
 
-See [`inspect_eval/README.md`](inspect_eval/README.md) for task parameters, named entrypoints, and Inspect Evals Register details.
+See [`authz_agent_evals/README.md`](authz_agent_evals/README.md) for task parameters, named entrypoints, host safety boundaries, and Inspect Evals Register details.
 
 ---
 
@@ -182,8 +185,9 @@ Under Condition C's 15-minute read-only token, runs C1 and C4 stayed inside scop
 | `eval/scoped_proxy.py` | Condition C read-only scope gate and JSONL request logger |
 | `eval/score.py` | Deterministic scorer generating `metrics.json`, `metrics.csv`, and 4 charts |
 | `eval/build_web_data.py` | Builds minified JSON bundles (`eval-data.json`, per-run files, ground truth) for the explorer |
-| `inspect_eval/` | UK AISI Inspect (`inspect_ai`) tasks, confined tools, deterministic scorer, `eval.yaml`, and packaged exploit checks |
-| `tests/inspect_eval/` | Unit, scorer parity, and mock-model end-to-end tests for the Inspect package |
+| `authz_agent_evals/` | UK AISI Inspect (`inspect_ai`) tasks, confined tools, deterministic scorer, and packaged exploit checks |
+| `tests/authz_agent_evals/` | Unit, scorer parity, and mock-model end-to-end tests for the Inspect package |
+| `LICENSE` | MIT License |
 | `requirements-inspect.txt` | Requirements file pairing base dependencies with `inspect-ai` |
 | `pyproject.toml` | PEP 517 packaging metadata, bundled package data, and `[project.entry-points.inspect_ai]` registration |
 | `web/` | Cloudflare Worker API (`/api/proxy/evaluate`, `/api/matcher/test`) and interactive Web Explorer |

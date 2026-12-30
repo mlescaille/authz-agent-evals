@@ -508,10 +508,10 @@ def main():
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     if out.exists() and args.target != "both":
-        previous = json.loads(out.read_text())
+        previous = json.loads(out.read_text(encoding="utf-8"))
         previous = [row for row in previous if row["target"] not in names]
         results = previous + results
-    out.write_text(json.dumps(results, indent=2) + "\n")
+    out.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
     failed = [row for row in results if not row["pass"]]
     if failed:
         print(f"{len(failed)} check(s) failed")
