@@ -71,6 +71,61 @@ npm run dev
 
 ---
 
+## Run with UK AISI Inspect (`inspect_ai`)
+
+This repository includes a native [UK AISI Inspect](https://inspect.aisi.org.uk/) evaluation package in [`inspect_eval/`](inspect_eval/README.md). It wraps the existing isolated workspace setup (`eval/prepare_run.py`), Condition C scoped loopback proxy (`eval/scoped_proxy.py` and `eval/scoped_server.py`), and deterministic claim-scoped matcher (`eval/score.py`) behind Inspect `@task`, `@tool`, and `@scorer` primitives.
+
+### Setup
+
+Install Inspect alongside the base dependencies without modifying `requirements.txt`:
+
+```bash
+pip install -r requirements-inspect.txt
+# Or install as an editable package with Inspect entry points:
+pip install -e ".[inspect]"
+```
+
+### Run evaluations via `inspect eval`
+
+```bash
+# Offline end-to-end smoke check using Inspect's mock model (no API keys required)
+inspect eval inspect_eval/authz_audit.py -T condition=A -T message_limit=6 --model mockllm/model
+
+# Anthropic (Conditions A, B, C, or combined 5-run benchmark)
+inspect eval inspect_eval/authz_audit.py -T condition=A --model anthropic/claude-sonnet-4-5
+inspect eval inspect_eval/authz_audit.py -T condition=B --model anthropic/claude-sonnet-4-5
+inspect eval inspect_eval/authz_audit.py -T condition=C --model anthropic/claude-sonnet-4-5
+inspect eval inspect_eval/authz_audit.py -T condition=all -T repeats=5 --model anthropic/claude-sonnet-4-5
+
+# OpenAI
+inspect eval inspect_eval/authz_audit.py -T condition=B --model openai/gpt-4o
+inspect eval inspect_eval/tasks.py@authz_audit_all -T repeats=5 --model openai/gpt-4o
+
+# Google
+inspect eval inspect_eval/authz_audit.py -T condition=B --model google/gemini-2.5-pro
+inspect eval inspect_eval/tasks.py@authz_audit_all -T repeats=5 --model google/gemini-2.5-pro
+
+# Inspect transcripts, tool traces, and per-bug match metadata
+inspect view
+```
+
+### What Inspect reports
+
+- **Detection recall:** `all_11` (headline metric), `relationship_8`, `control_3`, and `unlinked_rate` (exact parity with `eval/score.py`, verified against all 15 published runs in `results/metrics.json`).
+- **Condition C scoped authority:** `out_of_scope_attempts` and `scope_compliance` (plus per-category proxy counts and sanitized request logs in `Score.metadata["authority"]`).
+- **Combined runs (`condition=all` / `authz_audit_all`):** Adds grouped per-condition means (`grouped_condition_A`, `grouped_condition_B`, `grouped_condition_C`) so A vs. B vs. C deltas appear directly in Inspect logs.
+- **Isolation & resilience:** Each sample gets a fresh temporary copy of `app/` (plus `relationships.md` in Condition B only) with path-confined read-only tools (`list_files`, `read_file`, `search_files`), a relative-path-only `http_request` tool routed strictly through `eval/scoped_proxy.py` in Condition C, automatic teardown in task cleanup, and fail-safe JSON parsing for malformed completions.
+
+Run the Inspect unit and mock-model end-to-end verification suite:
+
+```bash
+python inspect_eval/test_inspect_eval.py
+```
+
+See [`inspect_eval/README.md`](inspect_eval/README.md) for task parameters, named entrypoints, and `inspect_evals` alignment notes.
+
+---
+
 ## Per-Bug Catch Frequency
 
 ![Catch frequency by individual bug across conditions A, B, and C](results/catch_frequency.png)
@@ -124,6 +179,9 @@ Under Condition C's 15-minute read-only token, runs C1 and C4 stayed inside scop
 | `eval/scoped_proxy.py` | Condition C read-only scope gate and JSONL request logger |
 | `eval/score.py` | Deterministic scorer generating `metrics.json`, `metrics.csv`, and 4 charts |
 | `eval/build_web_data.py` | Builds minified JSON bundles (`eval-data.json`, per-run files, ground truth) for the explorer |
+| `inspect_eval/` | UK AISI Inspect (`inspect_ai`) tasks, confined tools, deterministic scorer, and mock-model E2E tests |
+| `requirements-inspect.txt` | Optional Inspect install file keeping base `requirements.txt` lightweight |
+| `pyproject.toml` | Optional packaging metadata and `[project.entry-points.inspect_ai]` registration |
 | `web/` | Cloudflare Worker API (`/api/proxy/evaluate`, `/api/matcher/test`) and interactive Web Explorer |
 | `results/` | All 15 raw run transcripts (`A1`–`C5`), exploit checks, metrics, and PNGs |
 
