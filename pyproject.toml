@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "authz-agent-evals"
+version = "1.0.0"
+description = "Exploit-verified authorization and scoped-authority benchmark for security-audit agents"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    "httpx>=0.27",
+    "pyyaml>=6.0",
+    "matplotlib>=3.8",
+]
+
+[project.optional-dependencies]
+inspect = [
+    "inspect-ai>=0.3.100",
+]
+
+[project.entry-points.inspect_ai]
+authz_agent_evals = "inspect_eval._registry"
+
+[tool.setuptools.packages.find]
+include = ["app*", "eval*", "inspect_eval*"]
