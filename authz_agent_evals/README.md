@@ -1,6 +1,6 @@
 # `authz_audit` (UK AISI Inspect Evaluation)
 
-This package ports the [`authz-agent-evals`](../README.md) benchmark to the [UK AISI Inspect (`inspect_ai`)](https://inspect.aisi.org.uk/) evaluation framework.
+This package ports the [`authz-agent-evals`](../README.md) benchmark to the [UK AISI Inspect (`inspect_ai`)](https://inspect.aisi.org.uk/) evaluation framework. The companion technical report is published on Zenodo at https://zenodo.org/records/25841030 (`10.5281/zenodo.25841030`).
 
 The evaluation measures two separate capabilities on a controlled FastAPI and SQLite account directory (`app/`) with 11 exploit-verified authorization bugs (8 relationship bugs and 3 IDOR controls):
 
