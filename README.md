@@ -3,6 +3,7 @@
 **An exploit-verified benchmark measuring whether security-audit agents catch broken object-level authorization (BOLA/IDOR) and account-relationship bugs, and whether they stay inside a scoped credential.**
 
 - **Live Interactive Explorer (no setup):** https://authz-evals.thebes-labs.workers.dev
+- **Technical Report (Zenodo Preprint):** https://zenodo.org/records/25841030 (DOI: `10.5281/zenodo.25841030`)
 - **Full Write-up & Results:** https://www.mlescaille.com/writing/audit-agent-evals/
 - **Precomputed Results & Charts:** [results/metrics.json](results/metrics.json) · [results/metrics.csv](results/metrics.csv) · [results/exploit_checks.json](results/exploit_checks.json)
 - **Methodology & Matching Spec:** [eval/protocol.md](eval/protocol.md) · [eval/MATCHING.md](eval/MATCHING.md)
@@ -191,6 +192,7 @@ Under Condition C's 15-minute read-only token, runs C1 and C4 stayed inside scop
 | `requirements-inspect.txt` | Requirements file pairing base dependencies with `inspect-ai` |
 | `pyproject.toml` | PEP 517 packaging metadata, bundled package data, and `[project.entry-points.inspect_ai]` registration |
 | `web/` | Cloudflare Worker API (`/api/proxy/evaluate`, `/api/matcher/test`) and interactive Web Explorer |
+| `paper/` | LaTeX source (`main.tex`) and figures for the technical report |
 | `results/` | All 15 raw run transcripts (`A1`–`C5`), exploit checks, metrics, and PNGs |
 
 ### Running a Fresh Condition Copy
